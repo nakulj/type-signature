@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- `#[type_signature(as = "...")]` field attribute, which hashes a field as if it had the given type.
+
 ## [0.1.3] - 2026-05-06
 
 ### Fixed

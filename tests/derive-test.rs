@@ -230,6 +230,70 @@ struct TestGenericAllFieldsSkipped<T> {
     _marker: core::marker::PhantomData<T>,
 }
 
+// Field-level type override: the overridden field should hash to the same value as a field
+// declared with the override type directly.
+#[derive(TypeSignature)]
+#[type_signature(rename = "FieldAsTarget")]
+struct TestFieldAsBaseline {
+    a: u32,
+    b: [u8],
+}
+
+#[derive(TypeSignature)]
+#[type_signature(rename = "FieldAsTarget")]
+struct TestFieldAs {
+    a: u32,
+    #[type_signature(as = "[u8]")]
+    b: Vec<u8>,
+}
+
+#[derive(TypeSignature)]
+#[type_signature(rename = "FieldAsTarget")]
+struct TestFieldAsOther {
+    a: u32,
+    #[type_signature(as = "[u16]")]
+    b: Vec<u8>,
+}
+
+#[derive(TypeSignature)]
+#[type_signature(rename = "FieldAsTarget")]
+struct TestFieldAsRenamed {
+    a: u32,
+    #[type_signature(as = "[u8]", rename = "b")]
+    bytes: Vec<u8>,
+}
+
+#[derive(TypeSignature)]
+#[type_signature(rename = "FieldAsEnumTarget")]
+enum TestFieldAsEnumBaseline {
+    A([u32; 2]),
+    B { x: i8, y: [u32; 2] },
+}
+
+#[derive(TypeSignature)]
+#[type_signature(rename = "FieldAsEnumTarget")]
+enum TestFieldAsEnum {
+    A(#[type_signature(as = "[u32; 2]")] (u32, u32)),
+    B {
+        x: i8,
+        #[type_signature(as = "[u32; 2]")]
+        y: (u32, u32),
+    },
+}
+
+#[derive(TypeSignature)]
+#[type_signature(rename = "FieldAsGenericTarget")]
+struct TestFieldAsGenericBaseline<T> {
+    x: [T],
+}
+
+#[derive(TypeSignature)]
+#[type_signature(rename = "FieldAsGenericTarget")]
+struct TestFieldAsGeneric<T> {
+    #[type_signature(as = "[T]")]
+    x: Vec<T>,
+}
+
 #[test]
 fn test_derived_hashes() {
     assert_eq!(TestUnit::CONST_HASH, 0x2446_9e8c_0e4e_3d4c);
@@ -397,6 +461,34 @@ fn test_skip_attribute_omits_field() {
         TestEnumSkipBaseline::CONST_HASH,
         TestEnumWithSkippedField::CONST_HASH,
     );
+}
+
+#[test]
+fn test_field_as_attribute_matches_declared_type() {
+    // A field with `#[type_signature(as = "T")]` should hash the same as a field declared
+    // as `T`.
+    assert_eq!(TestFieldAsBaseline::CONST_HASH, TestFieldAs::CONST_HASH);
+    // The override composes with field `rename`.
+    assert_eq!(
+        TestFieldAsBaseline::CONST_HASH,
+        TestFieldAsRenamed::CONST_HASH,
+    );
+    // The override also works on tuple and named fields in enum variants.
+    assert_eq!(
+        TestFieldAsEnumBaseline::CONST_HASH,
+        TestFieldAsEnum::CONST_HASH,
+    );
+    // The override type may refer to generic parameters.
+    assert_eq!(
+        TestFieldAsGenericBaseline::<u16>::CONST_HASH,
+        TestFieldAsGeneric::<u16>::CONST_HASH,
+    );
+}
+
+#[test]
+fn test_field_as_attribute_changes_with_type() {
+    // A different override type should produce a different signature.
+    assert_ne!(TestFieldAs::CONST_HASH, TestFieldAsOther::CONST_HASH);
 }
 
 #[test]

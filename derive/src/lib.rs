@@ -108,11 +108,11 @@ impl TryFrom<DeriveInput> for TypeSignatureImpl {
                             .expect("union fields are always named")
                             .to_string()
                     });
-                    let ty = &field.ty;
+                    let ty = attrs.ty.unwrap_or_else(|| field.ty.clone());
                     let variant = quote!(
                         (#name, &[("", &<#ty as #crate_path::TypeSignature>::SIGNATURE)])
                     );
-                    Some(Ok((variant, field.ty.clone())))
+                    Some(Ok((variant, ty)))
                 })
                 .collect::<syn::Result<Vec<_>>>()?
                 .into_iter()
@@ -241,7 +241,8 @@ fn deduplicate<T: core::hash::Hash + Eq + Clone>(
 
 /// Build `(field_impl_tokens, field_type)` pairs for every field, covering unit/named/tuple shapes.
 ///
-/// Fields marked `#[type_signature(skip)]` are omitted from both vectors.
+/// Fields marked `#[type_signature(skip)]` are omitted from both vectors. A field marked
+/// `#[type_signature(as = "...")]` uses the given type in place of its declared type.
 fn fields_info(
     fields: &syn::Fields,
     crate_path: &Path,
@@ -263,9 +264,9 @@ fn fields_info(
                     .as_ref()
                     .map_or_else(|| idx.to_string(), syn::Ident::to_string)
             });
-            let ty = &field.ty;
+            let ty = attrs.ty.unwrap_or_else(|| field.ty.clone());
             let impl_tokens = quote!((#name, &<#ty as #crate_path::TypeSignature>::SIGNATURE));
-            Some(Ok((impl_tokens, field.ty.clone())))
+            Some(Ok((impl_tokens, ty)))
         })
         .collect::<syn::Result<Vec<_>>>()?;
     Ok(rows.into_iter().unzip())
@@ -312,6 +313,8 @@ struct FieldAttrs {
     skip: bool,
     /// Override the name used for this field in the signature.
     rename: Option<String>,
+    /// Override the type whose signature is used for this field in the signature.
+    ty: Option<syn::Type>,
 }
 
 impl FieldAttrs {
@@ -329,9 +332,13 @@ impl FieldAttrs {
                     let lit: syn::LitStr = meta.value()?.parse()?;
                     out.rename = Some(lit.value());
                     Ok(())
+                } else if meta.path.is_ident("as") {
+                    let lit: syn::LitStr = meta.value()?.parse()?;
+                    out.ty = Some(lit.parse()?);
+                    Ok(())
                 } else {
                     Err(meta.error(
-                        "unrecognized type_signature attribute; expected `skip` or `rename = \"...\"`",
+                        "unrecognized type_signature attribute; expected `skip`, `rename = \"...\"` or `as = \"...\"`",
                     ))
                 }
             })?;

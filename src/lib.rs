@@ -50,6 +50,9 @@
 /// - `#[type_signature(skip)]` on a field — exclude the field from the signature. Use this for
 ///   implementation-detail fields (caches, telemetry counters, `PhantomData`) whose presence
 ///   shouldn't count as a breaking change to the type's observable contract.
+/// - `#[type_signature(as = "...")]` on a field — use the signature of the given type for this
+///   field instead of the signature of the field's declared type. Use this for a field whose type
+///   has no `TypeSignature` implementation but has the same shape as a type that does.
 ///
 /// ```
 /// use type_signature::TypeSignature;
@@ -97,6 +100,21 @@
 /// }
 ///
 /// assert_eq!(V1::CONST_HASH, V2::CONST_HASH);
+///
+/// // `as` hashes a field as if it had the given type.
+/// #[derive(TypeSignature)]
+/// struct Slice {
+///     bytes: [u8],
+/// }
+///
+/// #[derive(TypeSignature)]
+/// #[type_signature(rename = "Slice")]
+/// struct Owned {
+///     #[type_signature(as = "[u8]")]
+///     bytes: Vec<u8>,
+/// }
+///
+/// assert_eq!(Slice::CONST_HASH, Owned::CONST_HASH);
 /// ```
 pub trait TypeSignature {
     /// The signature of this type.
