@@ -418,6 +418,32 @@ mod alloc_impl {
     }
 }
 
+#[cfg(feature = "enum-map")]
+#[cfg_attr(docsrs, doc(cfg(feature = "enum-map")))]
+impl<K: enum_map::Enum + TypeSignature, V: TypeSignature> TypeSignature
+    for enum_map::EnumMap<K, V>
+{
+    const SIGNATURE: TypeSignatureHasher = TypeSignatureHasher {
+        ty_name: "TypeSignature impl for enum_map::EnumMap<K, V>",
+        ty_generics: &[&K::SIGNATURE, &V::SIGNATURE],
+        const_generic_hashes: &[],
+        // Not formally correct, but good enough for foreign types since they won't change
+        variants: &[],
+    };
+}
+
+#[cfg(feature = "heapless")]
+#[cfg_attr(docsrs, doc(cfg(feature = "heapless")))]
+impl<T: TypeSignature, const N: usize> TypeSignature for heapless::Vec<T, N> {
+    const SIGNATURE: TypeSignatureHasher = TypeSignatureHasher {
+        ty_name: "TypeSignature impl for heapless::Vec<T, N>",
+        ty_generics: &[&T::SIGNATURE],
+        const_generic_hashes: &[__macro_export::hash_const_usize(N)],
+        // Not formally correct, but good enough for foreign types since they won't change
+        variants: &[],
+    };
+}
+
 /// Implement [`TypeSignature`] for the given type as though it had the given definition.
 ///
 /// You probably just want to use the derive macro, which is able to do most simple transformations

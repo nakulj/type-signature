@@ -41,9 +41,10 @@ jobs:
             toolchain: stable
             cargo-args: --workspace --all-features
             lib-only: false
-          - name: MSRV / all-features
+          # `enum-map` 3 requires Rust 1.95, which is newer than our MSRV.
+          - name: MSRV / all-features except enum-map
             toolchain: msrv
-            cargo-args: --workspace --all-features
+            cargo-args: --workspace --features heapless
             lib-only: false
           # Only run alloc/core on latest versions, seems unlikely that we'd
           # have a regression only with alloc/core and only on older Rust.

@@ -25,6 +25,11 @@ This is useful for:
 This trait is `no-std` compatible! The dependency on `std` and `alloc` are both
 controlled by features.
 
+Optional features implement [`TypeSignature`] for types from other crates:
+
+- `enum-map`: `enum_map::EnumMap<K, V>`.
+- `heapless`: `heapless::Vec<T, N>`.
+
 ## Example
 
 ```rust

@@ -4,6 +4,8 @@
 
 ### Added
 - `#[type_signature(as = "...")]` field attribute, which hashes a field as if it had the given type.
+- `enum-map` feature, which implements `TypeSignature` for `enum_map::EnumMap<K, V>`.
+- `heapless` feature, which implements `TypeSignature` for `heapless::Vec<T, N>`.
 
 ## [0.1.3] - 2026-05-06
 
